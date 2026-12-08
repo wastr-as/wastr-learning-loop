@@ -1,6 +1,6 @@
 # ADR-0021: Market Model — Market Key from the Pickup Address, Party Identifiers, Versioned Codes, Profiles in the Repo, One Shared Package
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08)
 - **Date:** 2026-11-24
 - **Deciders:** Siarhei (CTO)
 - **Related:** SPEC #119 (this is its Phase 0), signal #114 (Brazil), #115, #118 (receiving facilities), #111 (DiBK report), #51 (conversion factors as versioned files), #88 §13.1 (overlay principle), L-011 (localisation tax is identity and money), ADR-0007 (multi-tenancy), ADR-0015 (reporting)
@@ -152,5 +152,5 @@ that flow without manual steps.
 ## Definition of Done (Phase 0 of #119)
 
 - [x] Decision recorded (this file) and mirrored as issue #122.
-- [ ] Confirmed (Status set to Accepted).
-- [ ] `Wastr.Shared.Markets` repository and feed created (start of Phase 1).
+- [x] Confirmed (Status set to Accepted).
+- [x] `Wastr.Shared.Markets` repository and feed created (start of Phase 1).
