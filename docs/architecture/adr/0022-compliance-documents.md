@@ -159,6 +159,14 @@ out. #120 starts with discovery, so nothing is built for Norway here.
    allocation is acceptable there; for the demo it is labelled as an allocation.
 2. How often does one weighing cover mixed waste classes in our Norwegian
    operations? Check against real routes before relying on the allocation.
+3. Which registry id goes on a manifest when a party has several? A Brazilian
+   CNPJ belongs to one establishment (branch), a Norwegian underenhet has its own
+   organisation number, and Sistema MTR may know a unit by its own code. Today a
+   company and a facility each hold a single id (ADR-0021 allows a list), and a
+   branch can be its own WASTR company. Decide when #116 starts: a list of ids per
+   company, or establishments/sites that each carry their own id and are chosen
+   per pickup. Revisit earlier if a customer needs several CNPJs or underenheter
+   under one WASTR company.
 
 ## Consequences
 
