@@ -1,6 +1,6 @@
 # ADR-0022: Compliance Documents — One Manifest per Order, Held by the Hauler Company, Stored in Cosmos DB in Ordering
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08)
 - **Date:** 2026-11-24
 - **Deciders:** Siarhei (CTO)
 - **Related:** SPEC #116 (manifest, MTR), SPEC #117 (certificate, CDF), #119 and ADR-0021 (market model), #120 (Norwegian hazardous-waste declaration), #111 (report and weighing), #113 (receiver weight import), #115 (demand test), ADR-0005 (Cosmos for Ordering), ADR-0011 (Fleet service with its own datastore), ADR-0015 (what we do not claim), ADR-0016 (project ownership)
