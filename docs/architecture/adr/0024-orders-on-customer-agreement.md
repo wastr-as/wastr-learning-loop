@@ -30,8 +30,13 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
 - `Order.CompanyId` already carries two meanings: it is stamped from the project at creation (the builder's
   company, ADR-0016; `OrderService.cs`) and overwritten with the collector's company when the order is accepted
   (`OrderRepository.SetStatusAsync`). An agreement links two companies, so it cannot reuse that one field.
-- The marketplace (Matching) offers an order to collectors through the marketplace. An order under an agreement
-  must go to one collector only.
+- The marketplace (Matching) offers an order to collectors through the marketplace. Nothing yet says which
+  collector company an order is meant for, so an order under an agreement has no way to go to one collector only.
+- The Customer app lets a visitor order without signing in, and a project is found through a QR code (ADR-0016).
+  Nothing yet says which people may order for a company. That is harmless for a prepaid order and not for one
+  billed to a company.
+- Collector-specific prices are needed by this ADR (an agreed price list) and by ADR-0025 (a collector's own
+  prices). They are one mechanism here, not two.
 - WASTR has no invoicing, credit or payment-terms features, and this ADR does not add any.
 
 ## Decision
@@ -48,16 +53,30 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
 3. **Explicit company fields on the order**, added next to the existing `CompanyId` without changing it:
    `CustomerCompanyId`, `CollectorCompanyId`, `AgreementId`. `CompanyId` stays for the queries that use it and is
    retired in a later, separate change.
-4. **How an order finds its agreement.** A project (ADR-0016) names the builder company; the Ordering service
-   looks for an Active agreement between that company and a collector that covers the order's market (ADR-0023).
-   The Customer app is told the result ("Billed on your agreement with <collector>"), asks for the customer
-   reference when the agreement requires one, and skips payment. The client only shows the result; Ordering
-   decides, and rejects an order that claims an agreement it does not qualify for.
-5. **Routing.** An order under an agreement is created with `CollectorCompanyId` set and is **not** offered in
-   the marketplace. It appears in that company's queue, where the company accepts or reassigns it.
-6. **Pricing.** With an agreed price list, Ordering prices the lines from it (the same server-side rule as
-   ADR-0023). Without one, the lines carry quantity only and the collector sets the price when invoicing; the
-   actual weights and the receiving facility come from the execution evidence, as they do now.
+4. **Who may order on account, and which agreement applies.**
+   - *Who.* An order is billed on account only when it is placed by a signed-in user linked to the customer
+     company. A guest who reaches a project through a QR code can place a prepaid order only. A customer
+     reference is a reference for the invoice, not an authorisation.
+   - *Lookup.* A project (ADR-0016) names the builder company. Ordering looks for Active agreements between that
+     company and any collector that cover the order's market (ADR-0023) and every fraction on the order.
+   - *One match:* it is used and shown ("Billed on your agreement with <collector>"). *Several matches:* the
+     customer chooses; one company holding agreements with different collectors for different fractions is the
+     normal case, not an exception. An order belongs to one agreement; lines it does not cover go in a separate
+     order. *No match:* the order is prepaid and follows the routing rule below.
+   - The client only shows the result. Ordering decides and rejects an order that claims an agreement it does not
+     qualify for.
+5. **One routing rule.** `Order.CollectorCompanyId` decides who receives the order. When it is set, the order is
+   *directed*: it is not offered in the marketplace and appears in that company's queue, where the company
+   accepts or reassigns it. When it is empty, the order goes to the marketplace as today. Anything that fixes a
+   collector sets this field and nothing else decides: an agreement (this ADR), a collector link or a white-label
+   channel (ADR-0025). An order on account is always directed, because credit needs a known counterparty; a
+   directed order can be prepaid.
+6. **One price rule.** Ordering prices each line from the first list that has a price for it, and the client never
+   sends a price (the server-side rule of ADR-0023): (1) the agreement's price list, (2) the directed collector's
+   own price list for the market (`ProductPrice.CollectorId`; ADR-0025 uses the same list), (3) the indicative
+   price. An order on account whose agreement has no price list is not priced: the lines carry quantity only and
+   the collector sets the price when invoicing. The actual weights and the receiving facility come from the
+   execution evidence, as they do now.
 7. **Invoicing stays with the collector.** WASTR provides a **billing basis** per agreement and period: the
    completed orders, items, quantities, weights, receiving facility, customer reference and any agreed price, as a
    CSV file and an API, for the collector's own accounting system. WASTR does not issue invoices, hold credit
@@ -77,6 +96,10 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
    The project stays the way an order finds its customer company.
 5. **Reuse `Order.CompanyId` for both companies.** Rejected: it already means two things, and an agreement needs
    both at the same time.
+6. **Identify the customer by the QR code and a free-text customer reference.** Rejected: anyone at the site could
+   create a debt for the builder company.
+7. **Let the agreement and ADR-0025's channel each own routing and prices.** Rejected: it gives two sources of
+   routing and prices with no rule for which wins.
 
 ## Consequences
 
@@ -92,6 +115,9 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
 - Orders without a price need every report and screen that sums money to handle null (to be checked screen by
   screen; the Customer, Collector and Driver apps show prices today).
 - Until an accounting integration exists, the collector imports the billing basis by hand.
+- On-account ordering needs a signed-in customer user linked to the company. Guest ordering stays prepaid, so a
+  builder with an agreement must have users set up before the first on-account order.
+- A customer with agreements at several collectors sees a choice at order time, which adds a step.
 
 ### Not decided here
 - Credit notes, price disputes and corrections after the basis is exported.
@@ -99,13 +125,15 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
 - VAT and invoice formats per market (for example Brazil's electronic invoice); this ADR assumes the collector
   handles them in its own system.
 - Which accounting systems to integrate first.
-- Whether a customer user can belong to several agreements.
+- How a customer company links its users, and who administers that list.
+- Two Active agreements for the same company, market and fraction: for now the customer chooses; a precedence
+  rule can follow if collectors object.
 
 ## Revisit Trigger
 
 - A collector asks WASTR to issue the invoice itself.
 - Orders under agreements are the majority of a collector's volume and the manual import becomes the bottleneck.
-- Two agreements for the same customer company and market need a precedence rule.
+- Customers complain about choosing between agreements at order time.
 
 ## Definition of Done
 
