@@ -147,7 +147,7 @@ the business model; that has not been checked with the founders' pricing work.
 ## Definition of Done
 
 - [ ] Confirmed (Status set to Accepted).
-- [ ] `[DECISION]` issue filed and linked in the index.
+- [x] `[DECISION]` issue filed and linked in the index (#132).
 - [ ] Collector interviews filed as `[SIGNAL]` issues, so the demand is on record. Stage A needs one signal that
       a collector wants its own customers ordering through WASTR; stage B needs one that a collector wants its
       own brand or domain.

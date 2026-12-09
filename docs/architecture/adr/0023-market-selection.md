@@ -1,6 +1,6 @@
 # ADR-0023: Market Selection — Language, Market and Pickup Address Are Three Settings; the Server Checks and Prices the Order
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Deciders:** Siarhei (CTO)
 - **Related:** ADR-0021 (market model), ADR-0010 (Vipps), ADR-0016 (project ownership), ADR-0024 (agreements and billing), ADR-0025 (channels and white label), SPEC #119, #115
@@ -117,12 +117,12 @@ place, so neither the language nor the physical location can decide the market o
 
 ## Definition of Done
 
-- [ ] Confirmed (Status set to Accepted).
+- [x] Confirmed (Status set to Accepted).
 - [x] Phase 1 implemented in review: Product [#5](https://github.com/wastr-as/Wastr.Services.Product/pull/5)
       (`/api/market`, region semantics, currency per market), Geolocation
       [#4](https://github.com/wastr-as/Wastr.Services.Geolocation/pull/4) (`ip-country`), Ordering
       [#11](https://github.com/wastr-as/Wastr.Services.Ordering/pull/11) (market check and server prices),
       Customer [#9](https://github.com/wastr-as/Wastr.Apps.Web.Customer/pull/9) (resolution, selector, address check),
       global-infra [#31](https://github.com/wastr-as/global-infra/pull/31) (`PRODUCT__BASEURL` for Ordering).
-- [ ] `[DECISION]` issue filed and linked in the index.
+- [x] `[DECISION]` issue filed and linked in the index (#130).
 - [ ] Privacy notice mentions the IP-country lookup.

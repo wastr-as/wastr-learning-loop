@@ -138,7 +138,7 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
 ## Definition of Done
 
 - [ ] Confirmed (Status set to Accepted).
-- [ ] `[DECISION]` issue filed and linked in the index.
+- [x] `[DECISION]` issue filed and linked in the index (#131).
 - [ ] Phase 2 of the delivery plan scoped as a SPEC: agreement entity and admin UI, order fields, routing,
       billing basis export.
 - [ ] At least one collector interview recorded as a `[SIGNAL]` that asks for orders on agreement (the quotes above
