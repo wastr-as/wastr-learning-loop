@@ -124,5 +124,5 @@ place, so neither the language nor the physical location can decide the market o
       [#11](https://github.com/wastr-as/Wastr.Services.Ordering/pull/11) (market check and server prices),
       Customer [#9](https://github.com/wastr-as/Wastr.Apps.Web.Customer/pull/9) (resolution, selector, address check),
       global-infra [#31](https://github.com/wastr-as/global-infra/pull/31) (`PRODUCT__BASEURL` for Ordering).
-- [ ] `[DECISION]` issue filed and linked in the index.
+- [x] `[DECISION]` issue filed and linked in the index (#130).
 - [ ] Privacy notice mentions the IP-country lookup.
