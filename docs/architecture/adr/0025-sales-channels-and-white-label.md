@@ -16,7 +16,7 @@ Three questions are easy to run together, and they vary independently:
 | Question | Answered by |
 |---|---|
 | Whose front door is it: brand, domain, texts, who is the data controller? | the **channel** (this ADR) |
-| Which collector receives the order? | the **routing rule**, `CollectorCompanyId` (ADR-0024, decision 5) |
+| Which collector receives the order? | the **routing rule**, `IsDirected` with `CollectorCompanyId` (ADR-0024, decision 5) |
 | Who pays when, at what price? | the **agreement** and the **price rule** (ADR-0024, decisions 1 and 6) |
 
 A collector's own shop for private customers who pay with Vipps is a channel with no agreement. A large builder
@@ -63,7 +63,7 @@ the business model; that has not been checked with the founders' pricing work.
    6, through the collector the channel fixes.
 2. **Stage A: a directed link.** A link or QR code carries a collector (`?collector=<slug>`, a slug on the Company
    record). The Customer app passes it to Ordering, which checks that the collector is active in the order's
-   market and sets `CollectorCompanyId` (ADR-0024, decision 5). There is no branding, no domain and no new
+   market and sets `CollectorCompanyId` and `IsDirected` (ADR-0024, decision 5). There is no branding, no domain and no new
    entity. The customer sees the WASTR app saying which collector it is ordering from. The order is prepaid unless
    an agreement applies. This serves the enterprise case with agreements and a collector's own customers, and
    needs nothing built twice later.

@@ -50,9 +50,18 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
    products it allows, its validity period, a status (Draft, Active, Suspended, Ended), and whether each order
    must carry a customer reference (purchase-order or cost-centre number). It may point to an agreed price list;
    without one, an order carries no price.
-3. **Explicit company fields on the order**, added next to the existing `CompanyId` without changing it:
-   `CustomerCompanyId`, `CollectorCompanyId`, `AgreementId`. `CompanyId` stays for the queries that use it and is
-   retired in a later, separate change.
+3. **Explicit company fields on the order, one meaning each**, added next to the existing `CompanyId`:
+   - `CustomerCompanyId`: the company that ordered, the company of the project (ADR-0016). Set at creation, never
+     changed. Empty for an ad-hoc order.
+   - `CollectorCompanyId`: the collector company that carries out the order. Set at creation when the order is
+     directed (decision 5), otherwise when a collector accepts it from the marketplace; not changed afterwards.
+   - `IsDirected`: true when the order was created for one collector, also after it is accepted. This is what keeps a
+     directed order apart from a marketplace order that has been accepted, since both then have a collector company.
+   - `AgreementId`: the agreement the order is billed on (decision 4).
+   - `CompanyId` is **legacy** and keeps its two meanings so the queries and documents that read it do not change:
+     the project's company until the order is accepted, then the accepting collector company. New code reads the
+     fields above. Orders from before them have only `CompanyId`. Retiring it, and moving the project reports to
+     `CustomerCompanyId`, is a later, separate change.
 4. **Who may order on account, and which agreement applies.**
    - *Who.* An order is billed on account only when it is placed by a signed-in user linked to the customer
      company. A guest who reaches a project through a QR code can place a prepaid order only. A customer
@@ -65,12 +74,13 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
      order. *No match:* the order is prepaid and follows the routing rule below.
    - The client only shows the result. Ordering decides and rejects an order that claims an agreement it does not
      qualify for.
-5. **One routing rule.** `Order.CollectorCompanyId` decides who receives the order. When it is set, the order is
-   *directed*: it is not offered in the marketplace and appears in that company's queue, where the company
-   accepts or reassigns it. When it is empty, the order goes to the marketplace as today. Anything that fixes a
-   collector sets this field and nothing else decides: an agreement (this ADR), a collector link or a white-label
-   channel (ADR-0025). An order on account is always directed, because credit needs a known counterparty; a
-   directed order can be prepaid.
+5. **One routing rule.** `Order.IsDirected` decides who receives the order. A *directed* order is created with its
+   `CollectorCompanyId`: it is not offered in the marketplace and appears in that company's queue, where the company
+   accepts or reassigns it, and only that company may accept it. Any other order goes to the marketplace as today,
+   and gets its `CollectorCompanyId` when a collector accepts it. Anything that fixes a collector at creation sets
+   `CollectorCompanyId` and `IsDirected` and nothing else decides: an agreement (this ADR), a collector link or a
+   white-label channel (ADR-0025). An order on account is always directed, because credit needs a known
+   counterparty; a directed order can be prepaid.
 6. **One price rule.** Ordering prices each line from the first list that has a price for it, and the client never
    sends a price (the server-side rule of ADR-0023): (1) the agreement's price list, (2) the directed collector's
    own price list for the market (`ProductPrice.CollectorId`; ADR-0025 uses the same list), (3) the indicative
