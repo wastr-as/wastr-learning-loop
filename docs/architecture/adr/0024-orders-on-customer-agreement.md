@@ -51,8 +51,8 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
    must carry a customer reference (purchase-order or cost-centre number). It may point to an agreed price list;
    without one, an order carries no price.
 3. **Explicit company fields on the order, one meaning each, replacing `CompanyId`:**
-   - `CustomerCompanyId`: the company that ordered, the company of the project (ADR-0016). Set at creation, never
-     changed. Empty for an ad-hoc order.
+   - `CustomerCompanyId`: the company that ordered, when we know it: the project's optional customer company
+     (ADR-0016, amended). Set at creation, never changed. Empty for an order without a known customer company.
    - `CollectorCompanyId`: the collector company that carries out the order. Set at creation when the order is
      directed (decision 5), otherwise when a collector accepts it from the marketplace; not changed afterwards.
    - `CollectorUserId`: the collector user who accepted the order (renamed from `CollectorId`, which read like a
@@ -65,14 +65,19 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
    - `AgreementId`: the agreement the order is billed on (decision 4).
    - `CompanyId` is **removed**. It carried two meanings (the project's company until accepted, then the accepting
      collector company), and every reader now asks for the one it means: the project report and receipts use
-     `CustomerCompanyId`, compliance documents use `CollectorCompanyId`, and a company's queue holds the orders where
-     it is either. There was no production data to migrate.
+     `CollectorCompanyId` (the collector company owns the project), compliance documents use `CollectorCompanyId`,
+     and a company's queue holds the orders where it is either collector or customer. There was no production data
+     to migrate.
+   - A **project** has the same two fields: a required `CollectorCompanyId` (the collector that serves the site and
+     hands out its QR code; the Cosmos partition key) and an optional `CustomerCompanyId`. Every order from a
+     project is directed to the project's collector, whatever collector link the request carries, and is priced
+     from that collector's list.
 4. **Who may order on account, and which agreement applies.**
    - *Who.* An order is billed on account only when it is placed by a signed-in user linked to the customer
      company. A guest who reaches a project through a QR code can place a prepaid order only. A customer
      reference is a reference for the invoice, not an authorisation.
-   - *Lookup.* A project (ADR-0016) names the builder company. Ordering looks for Active agreements between that
-     company and any collector that cover the order's market (ADR-0023) and every fraction on the order.
+   - *Lookup.* A project (ADR-0016) names the builder company when it is known. Ordering looks for Active agreements
+     between that company and any collector that cover the order's market (ADR-0023) and every fraction on the order.
    - *One match:* it is used and shown ("Billed on your agreement with <collector>"). *Several matches:* the
      customer chooses; one company holding agreements with different collectors for different fractions is the
      normal case, not an exception. An order belongs to one agreement; lines it does not cover go in a separate
