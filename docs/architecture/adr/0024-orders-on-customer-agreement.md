@@ -57,6 +57,9 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
      directed (decision 5), otherwise when a collector accepts it from the marketplace; not changed afterwards.
    - `CollectorUserId`: the collector user who accepted the order (renamed from `CollectorId`, which read like a
      company).
+   - The other people on an order and a route are named the same way: `Order.CustomerUser` (from `Customer`),
+     `Order.DriverUserId` (from `DriverId`). A route has `CollectorUserId` (from `CollectorId`, its partition key),
+     `CollectorCompanyId` (from `CompanyId`) and `DriverUserId`. Every name says whether it is a user or a company.
    - `IsDirected`: true when the order was created for one collector, also after it is accepted. This is what keeps a
      directed order apart from a marketplace order that has been accepted, since both then have a collector company.
    - `AgreementId`: the agreement the order is billed on (decision 4).
