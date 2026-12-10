@@ -50,18 +50,20 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
    products it allows, its validity period, a status (Draft, Active, Suspended, Ended), and whether each order
    must carry a customer reference (purchase-order or cost-centre number). It may point to an agreed price list;
    without one, an order carries no price.
-3. **Explicit company fields on the order, one meaning each**, added next to the existing `CompanyId`:
+3. **Explicit company fields on the order, one meaning each, replacing `CompanyId`:**
    - `CustomerCompanyId`: the company that ordered, the company of the project (ADR-0016). Set at creation, never
      changed. Empty for an ad-hoc order.
    - `CollectorCompanyId`: the collector company that carries out the order. Set at creation when the order is
      directed (decision 5), otherwise when a collector accepts it from the marketplace; not changed afterwards.
+   - `CollectorUserId`: the collector user who accepted the order (renamed from `CollectorId`, which read like a
+     company).
    - `IsDirected`: true when the order was created for one collector, also after it is accepted. This is what keeps a
      directed order apart from a marketplace order that has been accepted, since both then have a collector company.
    - `AgreementId`: the agreement the order is billed on (decision 4).
-   - `CompanyId` is **legacy** and keeps its two meanings so the queries and documents that read it do not change:
-     the project's company until the order is accepted, then the accepting collector company. New code reads the
-     fields above. Orders from before them have only `CompanyId`. Retiring it, and moving the project reports to
-     `CustomerCompanyId`, is a later, separate change.
+   - `CompanyId` is **removed**. It carried two meanings (the project's company until accepted, then the accepting
+     collector company), and every reader now asks for the one it means: the project report and receipts use
+     `CustomerCompanyId`, compliance documents use `CollectorCompanyId`, and a company's queue holds the orders where
+     it is either. There was no production data to migrate.
 4. **Who may order on account, and which agreement applies.**
    - *Who.* An order is billed on account only when it is placed by a signed-in user linked to the customer
      company. A guest who reaches a project through a QR code can place a prepaid order only. A customer
