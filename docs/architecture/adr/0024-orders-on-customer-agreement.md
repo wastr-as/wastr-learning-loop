@@ -50,27 +50,47 @@ What the code can and cannot do today (checked on `main`, 2026-12-09):
    products it allows, its validity period, a status (Draft, Active, Suspended, Ended), and whether each order
    must carry a customer reference (purchase-order or cost-centre number). It may point to an agreed price list;
    without one, an order carries no price.
-3. **Explicit company fields on the order**, added next to the existing `CompanyId` without changing it:
-   `CustomerCompanyId`, `CollectorCompanyId`, `AgreementId`. `CompanyId` stays for the queries that use it and is
-   retired in a later, separate change.
+3. **Explicit company fields on the order, one meaning each, replacing `CompanyId`:**
+   - `CustomerCompanyId`: the company that ordered, when we know it: the project's optional customer company
+     (ADR-0016, amended). Set at creation, never changed. Empty for an order without a known customer company.
+   - `CollectorCompanyId`: the collector company that carries out the order. Set at creation when the order is
+     directed (decision 5), otherwise when a collector accepts it from the marketplace; not changed afterwards.
+   - `CollectorUserId`: the collector user who accepted the order (renamed from `CollectorId`, which read like a
+     company).
+   - The other people on an order and a route are named the same way: `Order.CustomerUser` (from `Customer`),
+     `Order.DriverUserId` (from `DriverId`). A route has `CollectorUserId` (from `CollectorId`, its partition key),
+     `CollectorCompanyId` (from `CompanyId`) and `DriverUserId`. Every name says whether it is a user or a company.
+   - `IsDirected`: true when the order was created for one collector, also after it is accepted. This is what keeps a
+     directed order apart from a marketplace order that has been accepted, since both then have a collector company.
+   - `AgreementId`: the agreement the order is billed on (decision 4).
+   - `CompanyId` is **removed**. It carried two meanings (the project's company until accepted, then the accepting
+     collector company), and every reader now asks for the one it means: the project report and receipts use
+     `CollectorCompanyId` (the collector company owns the project), compliance documents use `CollectorCompanyId`,
+     and a company's queue holds the orders where it is either collector or customer. There was no production data
+     to migrate.
+   - A **project** has the same two fields: a required `CollectorCompanyId` (the collector that serves the site and
+     hands out its QR code; the Cosmos partition key) and an optional `CustomerCompanyId`. Every order from a
+     project is directed to the project's collector, whatever collector link the request carries, and is priced
+     from that collector's list.
 4. **Who may order on account, and which agreement applies.**
    - *Who.* An order is billed on account only when it is placed by a signed-in user linked to the customer
      company. A guest who reaches a project through a QR code can place a prepaid order only. A customer
      reference is a reference for the invoice, not an authorisation.
-   - *Lookup.* A project (ADR-0016) names the builder company. Ordering looks for Active agreements between that
-     company and any collector that cover the order's market (ADR-0023) and every fraction on the order.
+   - *Lookup.* A project (ADR-0016) names the builder company when it is known. Ordering looks for Active agreements
+     between that company and any collector that cover the order's market (ADR-0023) and every fraction on the order.
    - *One match:* it is used and shown ("Billed on your agreement with <collector>"). *Several matches:* the
      customer chooses; one company holding agreements with different collectors for different fractions is the
      normal case, not an exception. An order belongs to one agreement; lines it does not cover go in a separate
      order. *No match:* the order is prepaid and follows the routing rule below.
    - The client only shows the result. Ordering decides and rejects an order that claims an agreement it does not
      qualify for.
-5. **One routing rule.** `Order.CollectorCompanyId` decides who receives the order. When it is set, the order is
-   *directed*: it is not offered in the marketplace and appears in that company's queue, where the company
-   accepts or reassigns it. When it is empty, the order goes to the marketplace as today. Anything that fixes a
-   collector sets this field and nothing else decides: an agreement (this ADR), a collector link or a white-label
-   channel (ADR-0025). An order on account is always directed, because credit needs a known counterparty; a
-   directed order can be prepaid.
+5. **One routing rule.** `Order.IsDirected` decides who receives the order. A *directed* order is created with its
+   `CollectorCompanyId`: it is not offered in the marketplace and appears in that company's queue, where the company
+   accepts or reassigns it, and only that company may accept it. Any other order goes to the marketplace as today,
+   and gets its `CollectorCompanyId` when a collector accepts it. Anything that fixes a collector at creation sets
+   `CollectorCompanyId` and `IsDirected` and nothing else decides: an agreement (this ADR), a collector link or a
+   white-label channel (ADR-0025). An order on account is always directed, because credit needs a known
+   counterparty; a directed order can be prepaid.
 6. **One price rule.** Ordering prices each line from the first list that has a price for it, and the client never
    sends a price (the server-side rule of ADR-0023): (1) the agreement's price list, (2) the directed collector's
    own price list for the market (`ProductPrice.CollectorId`; ADR-0025 uses the same list), (3) the indicative

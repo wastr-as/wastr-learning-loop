@@ -5,6 +5,22 @@
 - **Deciders:** Siarhei (CTO), Denis (CEO) — TBD
 - **Related:** [SPEC #49](https://github.com/wastr-as/wastr-learning-loop/issues/49), [ADR-0007 (multi-tenancy)](0007-multitenancy-via-company-id-and-aad-groups.md), [Sketch: Builder app](../sketches/builder-app.md)
 
+## Amendment (2026-12-11, ADR-0024)
+
+A project is now owned by the **collector company** that serves the site and hands out its QR code, not by the
+builder. This changes decisions 1 and 2 and the fourth alternative below:
+
+- `Project.CompanyId` becomes `CollectorCompanyId`: required, immutable, still the Cosmos partition key. Every
+  collector user sees the projects of their own company. The builder, when it is a company we know, is an optional
+  `CustomerCompanyId`.
+- An order from a project is **directed** to the project's collector at its prices (ADR-0024, decision 5). A
+  collector link in the same request is ignored. The QR page names the collector, and the Customer app shows its
+  prices and does not offer the marketplace.
+- A project without a collector no longer exists. A site that wants no fixed hauler orders through the marketplace
+  and has no project, so no waste report.
+- The Builder app stays a later option. Until it exists, projects are made in the Collector app by the collector,
+  and builder-made projects are not supported.
+
 ## Context
 
 SPEC #49 Phase 1 shipped a `Project` entity inside the Ordering Service
